@@ -1,0 +1,17 @@
+deploy:
+  stage: deploy
+  tags:
+    - testrunner
+  script:
+    - apt-get update && apt-get install -y ssh
+    - mkdir -p /root/.ssh
+    - chmod 700 /root/.ssh
+    - echo "$SSH_PRIVATE_KEY" > /root/.ssh/id_rsa
+    - chmod 600 /root/.ssh/id_rsa
+    - eval $(ssh-agent -s)
+    - ssh-add /root/.ssh/id_rsa
+    - ssh-keyscan -H 65.109.29.120 >> /root/.ssh/known_hosts
+    - ssh -o StrictHostKeyChecking=no root@65.109.29.120 'cd /opt/rv-frontend && rm -rf package-lock.json .next node_modules  && git pull https://gitlab.workbrink.com/senew-projects/rv-frontend.git main && npm install --legacy-peer-deps && npm run build && docker compose down  && docker-compose up --build -d'
+
+  only:
+    - main 
